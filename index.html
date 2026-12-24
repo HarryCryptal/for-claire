@@ -2492,9 +2492,19 @@ const B = {
   conn: makeBufF32(new Float32Array(CONN), 6)
 };
 
+// Track enabled vertex attrib indices cleanly across shader programs (zero WebGL1 state leaks!)
+const MAX_ATTR = 8;
+function disableExtraAttribs(keepSet) {
+  for (let i = 0; i < MAX_ATTR; i++) {
+    if (!keepSet.has(i)) gl.disableVertexAttribArray(i);
+  }
+}
+
 function bindPts(o) {
   gl.bindBuffer(gl.ARRAY_BUFFER, o.b);
   const S = 52;
+  const keep = new Set([loc.aPos, loc.aCol, loc.aQrPos, loc.aQrCol, loc.aMeta]);
+  disableExtraAttribs(keep);
   gl.enableVertexAttribArray(loc.aPos);   gl.vertexAttribPointer(loc.aPos,   3, gl.FLOAT, false, S, 0);
   gl.enableVertexAttribArray(loc.aCol);   gl.vertexAttribPointer(loc.aCol,   3, gl.FLOAT, false, S, 12);
   gl.enableVertexAttribArray(loc.aQrPos); gl.vertexAttribPointer(loc.aQrPos, 3, gl.FLOAT, false, S, 24);
@@ -2505,12 +2515,270 @@ function bindPts(o) {
 function bindConn(o) {
   gl.bindBuffer(gl.ARRAY_BUFFER, o.b);
   const S = 24;
+  const keep = new Set([loc.aPos, loc.aCol]);
+  disableExtraAttribs(keep);
   gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
   gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, S, 12);
-  gl.disableVertexAttribArray(loc.aQrPos);
-  gl.disableVertexAttribArray(loc.aQrCol);
-  gl.disableVertexAttribArray(loc.aMeta);
 }
+
+// ============================================================================
+// FESTIVE CHRISTMAS EVE ATMOSPHERE:
+// 1. Velvet Dark Midnight-Pine Radial Backdrop
+// 2. Warm Champagne-Gold & Frosty-Silver Fairy-Light Bokeh (swells on bloom!)
+// 3. Layered 3D Drifting Snowfall (parallax depth + QR-clear scanning halo!)
+// ============================================================================
+function linkProg(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(p));
+  }
+  return p;
+}
+
+// --- A. Velvet Midnight-Pine Backdrop ---
+const BG_VS = `
+attribute vec2 aQuad;
+uniform float uMorph, uAsp;
+varying vec2 vUv;
+varying float vMorph, vAsp;
+void main(){
+  vUv = aQuad;
+  vMorph = uMorph;
+  vAsp = uAsp;
+  gl_Position = vec4(aQuad, 0.999, 1.0);
+}`;
+
+const BG_FS = `
+precision mediump float;
+varying vec2 vUv;
+varying float vMorph, vAsp;
+void main(){
+  vec2 p = vUv;
+  p.x *= min(vAsp, 1.45);
+  float d = length(p - vec2(0.0, 0.04));
+  float bloom = smoothstep(0.08, 0.95, vMorph);
+
+  // Near-black outer velvet -> whisper of deep midnight pine -> subtle warm evergreen glow behind bouquet
+  vec3 edgeCol = vec3(0.004, 0.009, 0.014);
+  vec3 midCol  = vec3(0.012, 0.040, 0.046);
+  vec3 pineCol = vec3(0.028, 0.098, 0.080);
+  vec3 warmHearth = vec3(0.052, 0.036, 0.016);
+
+  float gMid  = exp(-d * d * 1.45);
+  float gCore = exp(-d * d * 3.40);
+  vec3 col = mix(edgeCol, midCol, gMid * (0.55 + 0.45 * bloom));
+  col += pineCol * gCore * (0.28 + 0.72 * bloom);
+  col += warmHearth * exp(-d * d * 4.8) * bloom * 0.65;
+
+  // Ultra-subtle film dither prevents 8-bit radial banding
+  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  col += n * (1.2 / 255.0);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const progBg = linkProg(BG_VS, BG_FS);
+const bgLoc = { aQuad: gl.getAttribLocation(progBg, 'aQuad') };
+const bgU = {
+  uMorph: gl.getUniformLocation(progBg, 'uMorph'),
+  uAsp:   gl.getUniformLocation(progBg, 'uAsp')
+};
+const bgQuadBuf = makeBufF32(new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), 2);
+
+// --- B. Soft Out-of-Focus Warm Champagne-Gold & Frosty-Silver Fairy-Light Bokeh ---
+const BOKEH_VS = `
+attribute vec3 aPos, aCol;
+attribute vec3 aMeta; // [size, phase, speed]
+uniform mat3 uR;
+uniform float uT, uF, uAsp, uCamZ, uScale, uMorph, uMaxPs;
+varying vec3 vCol;
+varying float vAlpha;
+void main(){
+  vec3 p = aPos;
+  p.x += 0.09 * sin(uT * 0.28 * aMeta.z + aMeta.y);
+  p.y += 0.07 * cos(uT * 0.22 * aMeta.z + aMeta.y * 1.37);
+
+  vec3 q = uR * p;
+  float w = uCamZ - q.z;
+  gl_Position = vec4(q.x * uF / uAsp, (q.y + 0.14) * uF, 0.96 * w, w);
+
+  float twinkle = 0.68 + 0.32 * sin(uT * (0.75 + 0.75 * aMeta.z) + aMeta.y);
+  float swell = mix(0.12, 1.0, smoothstep(0.10, 0.92, uMorph));
+  // Keep area right behind QR card calm while scanning
+  float qrDist = max(abs(p.x), abs(p.y + 0.14));
+  float qrQuiet = mix(smoothstep(1.30, 1.95, qrDist), 1.0, smoothstep(0.12, 0.65, uMorph));
+
+  float ps = aMeta.x * uScale * (uCamZ / max(2.2, w)) * (0.94 + 0.10 * twinkle);
+  gl_PointSize = clamp(ps, 10.0, uMaxPs);
+  vCol = aCol;
+  vAlpha = 0.35 * twinkle * swell * qrQuiet;
+}`;
+
+const BOKEH_FS = `
+precision mediump float;
+varying vec3 vCol;
+varying float vAlpha;
+void main(){
+  vec2 d = gl_PointCoord - 0.5;
+  float r = length(d) * 2.0;
+  if (r > 1.0) discard;
+  // Photographic camera-lens bokeh: creamy disc + subtle luminous aperture rim + wide soft halo
+  float disc = smoothstep(1.0, 0.62, r);
+  float rim  = 0.72 + 0.28 * smoothstep(0.28, 0.76, r) * smoothstep(1.0, 0.78, r);
+  float halo = 0.48 * exp(-r * r * 5.2);
+  float a = (disc * rim * 0.62 + halo * 0.55) * vAlpha;
+  gl_FragColor = vec4(vCol, a);
+}`;
+
+const progBokeh = linkProg(BOKEH_VS, BOKEH_FS);
+const bokehLoc = {
+  aPos:  gl.getAttribLocation(progBokeh, 'aPos'),
+  aCol:  gl.getAttribLocation(progBokeh, 'aCol'),
+  aMeta: gl.getAttribLocation(progBokeh, 'aMeta')
+};
+const bokehU = {};
+for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uCamZ', 'uScale', 'uMorph', 'uMaxPs']) {
+  bokehU[n] = gl.getUniformLocation(progBokeh, n);
+}
+
+function buildBokehBuffer() {
+  const N = 68;
+  const arr = new Float32Array(N * 9);
+  const goldPal = [
+    [1.00, 0.85, 0.52], // Warm champagne gold
+    [1.00, 0.76, 0.40], // Candlelight amber
+    [1.00, 0.92, 0.72], // Soft ivory fairy light
+    [0.82, 0.90, 0.99], // Frosty silver-blue
+    [0.94, 0.96, 1.00], // Winter silver pearl
+    [0.52, 0.84, 0.66], // Whisper pine-emerald sparkle
+    [0.98, 0.76, 0.78]  // Delicate rose-gold warmth
+  ];
+  for (let i = 0; i < N; i++) {
+    // Organic distant tree/garland constellation framing desktop flanks AND tall portrait phone screens
+    const u = frac1(i * R2_A + 0.17);
+    const v = frac1(i * R2_B + 0.43);
+    const ang = u * TAU;
+    let x, y;
+    if (i >= 56) {
+      // Extra tall-phone upper & lower soft distant fairy lights
+      x = rnd(-2.4, 2.4);
+      y = (i % 2 === 0 ? 1 : -1) * rnd(2.1, 4.6);
+    } else {
+      const rad = i < 10 ? (0.45 + 0.85 * Math.sqrt(v)) : (1.18 + 2.45 * Math.pow(v, 0.78));
+      x = Math.cos(ang) * rad * 1.18;
+      y = -0.10 + Math.sin(ang) * rad * 0.82 + rnd(-0.28, 0.36);
+    }
+    const z = rnd(-3.4, -1.35);
+
+    const roll = rand();
+    let c;
+    if (roll < 0.26) c = goldPal[0];
+    else if (roll < 0.46) c = goldPal[1];
+    else if (roll < 0.62) c = goldPal[2];
+    else if (roll < 0.76) c = goldPal[3];
+    else if (roll < 0.88) c = goldPal[4];
+    else if (roll < 0.94) c = goldPal[5];
+    else c = goldPal[6];
+
+    const size = rnd(34.0, 92.0) * (z < -2.4 ? 1.15 : 0.88);
+    const phase = rnd(0, TAU);
+    const speed = rnd(0.55, 1.35);
+    const o = i * 9;
+    arr[o] = x; arr[o+1] = y; arr[o+2] = z;
+    arr[o+3] = c[0]; arr[o+4] = c[1]; arr[o+5] = c[2];
+    arr[o+6] = size; arr[o+7] = phase; arr[o+8] = speed;
+  }
+  return makeBufF32(arr, 9);
+}
+const B_BOKEH = buildBokehBuffer();
+
+// --- C. Layered 3D Drifting Point-Cloud Snowfall ---
+const SNOW_VS = `
+attribute vec3 aPos;
+attribute vec4 aMeta; // [size, speed, phase, drift]
+attribute float aTint;
+uniform mat3 uR;
+uniform float uT, uF, uAsp, uCamZ, uScale, uMorph, uIsFg, uMaxPs;
+varying vec3 vCol;
+varying float vAlpha;
+void main(){
+  vec3 p = aPos;
+  // Seamless infinite vertical drift covering both widescreen desktop & tall portrait mobile edge-to-edge
+  float spanY = 10.4;
+  p.y = mod(aPos.y - uT * aMeta.y + spanY * 0.5, spanY) - spanY * 0.5;
+  p.x += sin(uT * 0.46 + aMeta.z + p.y * 0.65) * aMeta.w;
+  p.z += cos(uT * 0.34 + aMeta.z * 1.3) * (aMeta.w * 0.55);
+
+  vec3 q = uR * p;
+  float w = uCamZ - q.z;
+  gl_Position = vec4(q.x * uF / uAsp, (q.y + 0.14) * uF, (-q.z * 0.14) * w, w);
+
+  float edgeY = smoothstep(5.2, 4.3, abs(p.y));
+  float twinkle = 0.72 + 0.28 * sin(uT * 1.8 + aMeta.z * 3.1);
+
+  // Clear scanning halo: zero foreground flakes ever cross the QR card while scanning!
+  float qrBox = max(abs(p.x), abs(p.y + 0.14));
+  float qrMask = uIsFg > 0.5
+    ? mix(smoothstep(1.42, 1.72, qrBox), 1.0, smoothstep(0.18, 0.62, uMorph))
+    : mix(0.42 + 0.58 * smoothstep(1.30, 1.70, qrBox), 1.0, smoothstep(0.12, 0.55, uMorph));
+
+  float ps = aMeta.x * uScale * (uCamZ / max(1.3, w));
+  gl_PointSize = clamp(ps, 1.4, min(uMaxPs, 26.0));
+
+  vec3 snowWhite = vec3(0.96, 0.98, 1.00);
+  vec3 snowIce   = vec3(0.82, 0.90, 1.00);
+  vec3 snowWarm  = vec3(1.00, 0.95, 0.86);
+  vCol = aTint < 0.75 ? mix(snowWhite, snowIce, aTint / 0.75) : mix(snowWhite, snowWarm, (aTint - 0.75) / 0.25);
+
+  float baseA = uIsFg > 0.5 ? 0.46 : 0.64;
+  vAlpha = baseA * edgeY * twinkle * qrMask;
+}`;
+
+const SNOW_FS = `
+precision mediump float;
+varying vec3 vCol;
+varying float vAlpha;
+void main(){
+  vec2 d = gl_PointCoord - 0.5;
+  float r = length(d) * 2.0;
+  if (r > 1.0) discard;
+  float soft = pow(smoothstep(1.0, 0.10, r), 1.45);
+  float core = smoothstep(0.42, 0.0, r) * 0.35;
+  gl_FragColor = vec4(vCol, clamp(soft + core, 0.0, 1.0) * vAlpha);
+}`;
+
+const progSnow = linkProg(SNOW_VS, SNOW_FS);
+const snowLoc = {
+  aPos:  gl.getAttribLocation(progSnow, 'aPos'),
+  aMeta: gl.getAttribLocation(progSnow, 'aMeta'),
+  aTint: gl.getAttribLocation(progSnow, 'aTint')
+};
+const snowU = {};
+for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uCamZ', 'uScale', 'uMorph', 'uIsFg', 'uMaxPs']) {
+  snowU[n] = gl.getUniformLocation(progSnow, n);
+}
+
+function buildSnowBuffer(count, xMax, zMin, zMax, sizeMin, sizeMax, speedMin, speedMax) {
+  const arr = new Float32Array(count * 8);
+  for (let i = 0; i < count; i++) {
+    const o = i * 8;
+    arr[o]     = rnd(-xMax, xMax);
+    arr[o + 1] = rnd(-5.2, 5.2);
+    arr[o + 2] = rnd(zMin, zMax);
+    arr[o + 3] = rnd(sizeMin, sizeMax);
+    arr[o + 4] = rnd(speedMin, speedMax);
+    arr[o + 5] = rnd(0, TAU);
+    arr[o + 6] = rnd(0.08, 0.24);
+    arr[o + 7] = rand();
+  }
+  return makeBufF32(arr, 8);
+}
+
+const B_SNOW_BG = buildSnowBuffer(2250, 4.4, -3.5, -0.55, 2.2,  6.8, 0.18, 0.46);
+const B_SNOW_FG = buildSnowBuffer(360,  3.2,  0.72,  1.85, 3.6, 10.5, 0.26, 0.58);
+const MAX_GL_PS = Math.min(128.0, (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1]);
 
 // ============================================================================
 // INTERACTIVE CAMERA & QR-TO-BOUQUET BLOSSOM CONTROLLER
@@ -2736,20 +3004,77 @@ function render(now) {
   const swayMask = smooth(0.45, 1.0, morph);
   const autoYaw = Math.sin(simTime * 0.24) * 0.10 * swayMask;
   const autoPitch = Math.sin(simTime * 0.18 + 0.7) * 0.04 * swayMask;
-  const R = rotMat(cam.yaw + cam.hoverX * swayMask + autoYaw, cam.pitch + cam.hoverY * swayMask + autoPitch);
+  const fullYaw = cam.yaw + cam.hoverX * swayMask + autoYaw;
+  const fullPitch = cam.pitch + cam.hoverY * swayMask + autoPitch;
+  const R = rotMat(fullYaw, fullPitch);
+  const Rbg = rotMat(fullYaw * 0.38, fullPitch * 0.35);
 
   const asp = W / H;
   const camZ = 4.65 / cam.zoom;
   const fovF = asp < 1.0 ? 1.55 * asp : 1.70;
-  const basePs = (Math.min(W, H) / 1000) * DPR * 2.85;
+  const unitScale = (Math.min(W, H) / 1000) * DPR;
+  const basePs = unitScale * 2.85;
 
+  // --- 0. Velvet Dark Midnight-Pine Radial Backdrop ---
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(progBg);
+  gl.uniform1f(bgU.uMorph, morph);
+  gl.uniform1f(bgU.uAsp, asp);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bgQuadBuf.b);
+  disableExtraAttribs(new Set([bgLoc.aQuad]));
+  gl.enableVertexAttribArray(bgLoc.aQuad);
+  gl.vertexAttribPointer(bgLoc.aQuad, 2, gl.FLOAT, false, 8, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  // --- 1. Warm Champagne-Gold & Frosty-Silver Fairy-Light Bokeh (Additive, Deep Parallax) ---
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.useProgram(progBokeh);
+  gl.uniformMatrix3fv(bokehU.uR, false, Rbg);
+  gl.uniform1f(bokehU.uT, simTime);
+  gl.uniform1f(bokehU.uF, fovF);
+  gl.uniform1f(bokehU.uAsp, asp);
+  gl.uniform1f(bokehU.uCamZ, camZ);
+  gl.uniform1f(bokehU.uScale, unitScale * 1.35);
+  gl.uniform1f(bokehU.uMorph, morph);
+  gl.uniform1f(bokehU.uMaxPs, MAX_GL_PS);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B_BOKEH.b);
+  disableExtraAttribs(new Set([bokehLoc.aPos, bokehLoc.aCol, bokehLoc.aMeta]));
+  gl.enableVertexAttribArray(bokehLoc.aPos);  gl.vertexAttribPointer(bokehLoc.aPos,  3, gl.FLOAT, false, 36, 0);
+  gl.enableVertexAttribArray(bokehLoc.aCol);  gl.vertexAttribPointer(bokehLoc.aCol,  3, gl.FLOAT, false, 36, 12);
+  gl.enableVertexAttribArray(bokehLoc.aMeta); gl.vertexAttribPointer(bokehLoc.aMeta, 3, gl.FLOAT, false, 36, 24);
+  gl.drawArrays(gl.POINTS, 0, B_BOKEH.n);
+
+  // --- 2. Background & Midground 3D Drifting Snowfall ---
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(progSnow);
+  gl.uniformMatrix3fv(snowU.uR, false, R);
+  gl.uniform1f(snowU.uT, simTime);
+  gl.uniform1f(snowU.uF, fovF);
+  gl.uniform1f(snowU.uAsp, asp);
+  gl.uniform1f(snowU.uCamZ, camZ);
+  gl.uniform1f(snowU.uScale, unitScale * 1.15);
+  gl.uniform1f(snowU.uMorph, morph);
+  gl.uniform1f(snowU.uIsFg, 0.0);
+  gl.uniform1f(snowU.uMaxPs, MAX_GL_PS);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B_SNOW_BG.b);
+  disableExtraAttribs(new Set([snowLoc.aPos, snowLoc.aMeta, snowLoc.aTint]));
+  gl.enableVertexAttribArray(snowLoc.aPos);  gl.vertexAttribPointer(snowLoc.aPos,  3, gl.FLOAT, false, 32, 0);
+  gl.enableVertexAttribArray(snowLoc.aMeta); gl.vertexAttribPointer(snowLoc.aMeta, 4, gl.FLOAT, false, 32, 12);
+  gl.enableVertexAttribArray(snowLoc.aTint); gl.vertexAttribPointer(snowLoc.aTint, 1, gl.FLOAT, false, 32, 28);
+  gl.drawArrays(gl.POINTS, 0, B_SNOW_BG.n);
+
+  // --- 3. Bouquet Program (Gossamer Lines + Ultra-HD QR-to-Bouquet Point Cloud) ---
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(prog);
   gl.uniformMatrix3fv(U.uR, false, R);
   gl.uniform1f(U.uT, simTime);
   gl.uniform1f(U.uF, fovF);
   gl.uniform1f(U.uAsp, asp);
   gl.uniform1f(U.uCamZ, camZ);
 
-  // 1. Subtle horizontal background gossamer lines (emerge softly as bouquet blooms)
+  // 3a. Subtle horizontal background gossamer lines (emerge softly as bouquet blooms)
   const connAlpha = 0.055 * smooth(0.55, 1.0, morph);
   if (connAlpha > 0.0005) {
     gl.depthMask(false);
@@ -2762,7 +3087,7 @@ function render(now) {
     gl.drawArrays(gl.LINES, 0, B.conn.n);
   }
 
-  // 2. Ultra-HD point cloud (Flat scannable QR card <-> 3D Roses & Forget-Me-Nots Bouquet)
+  // 3b. Ultra-HD point cloud (Flat scannable QR card <-> 3D Roses & Forget-Me-Nots Bouquet)
   gl.depthMask(true);
   gl.uniform1f(U.uIsPoint, 1.0);
   gl.uniform1f(U.uMorph, morph);
@@ -2771,6 +3096,26 @@ function render(now) {
   gl.uniform1f(U.uBias, 0.002);
   bindPts(B.pts);
   gl.drawArrays(gl.POINTS, 0, B.pts.n);
+
+  // --- 4. Delicate Foreground 3D Snowflakes (QR-clear scanning halo at morph=0!) ---
+  gl.depthMask(false);
+  gl.useProgram(progSnow);
+  gl.uniformMatrix3fv(snowU.uR, false, R);
+  gl.uniform1f(snowU.uT, simTime);
+  gl.uniform1f(snowU.uF, fovF);
+  gl.uniform1f(snowU.uAsp, asp);
+  gl.uniform1f(snowU.uCamZ, camZ);
+  gl.uniform1f(snowU.uScale, unitScale * 1.15);
+  gl.uniform1f(snowU.uMorph, morph);
+  gl.uniform1f(snowU.uIsFg, 1.0);
+  gl.uniform1f(snowU.uMaxPs, MAX_GL_PS);
+  gl.bindBuffer(gl.ARRAY_BUFFER, B_SNOW_FG.b);
+  disableExtraAttribs(new Set([snowLoc.aPos, snowLoc.aMeta, snowLoc.aTint]));
+  gl.enableVertexAttribArray(snowLoc.aPos);  gl.vertexAttribPointer(snowLoc.aPos,  3, gl.FLOAT, false, 32, 0);
+  gl.enableVertexAttribArray(snowLoc.aMeta); gl.vertexAttribPointer(snowLoc.aMeta, 4, gl.FLOAT, false, 32, 12);
+  gl.enableVertexAttribArray(snowLoc.aTint); gl.vertexAttribPointer(snowLoc.aTint, 1, gl.FLOAT, false, 32, 28);
+  gl.drawArrays(gl.POINTS, 0, B_SNOW_FG.n);
+  gl.depthMask(true);
 
   requestAnimationFrame(render);
 }
