@@ -34,12 +34,12 @@
   #hint {
     position: fixed;
     left: 50%;
-    bottom: 22px;
+    bottom: 12px;
     transform: translateX(-50%);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11px;
+    font-size: 10.5px;
     letter-spacing: 0.14em;
-    color: rgba(255, 255, 255, 0.34);
+    color: rgba(255, 244, 224, 0.34);
     pointer-events: none;
     white-space: nowrap;
     transition: opacity 1.4s ease;
@@ -96,12 +96,439 @@
     color: rgba(255, 252, 246, 0.96);
     background: rgba(28, 26, 30, 0.78);
   }
+
+  /* --- Centered Heart-Sealed Cream Envelope Trigger Below the Silver Bow --- */
+  #envTrigger {
+    position: fixed;
+    left: 50%;
+    bottom: 36px;
+    transform: translateX(-50%) translateY(14px);
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px 4px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #envTrigger.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  #envTrigger:hover .env-mini-svg,
+  #envTrigger:focus-visible .env-mini-svg {
+    transform: translateY(-3px) scale(1.05);
+    filter: drop-shadow(0 8px 20px rgba(255, 192, 92, 0.36)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+  }
+  .env-mini-svg {
+    width: 64px;
+    height: 44px;
+    display: block;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+    animation: envGlow 3.2s ease-in-out infinite;
+  }
+  @keyframes envGlow {
+    0%, 100% {
+      filter: drop-shadow(0 4px 12px rgba(255, 186, 86, 0.22)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+    }
+    50% {
+      filter: drop-shadow(0 5px 18px rgba(255, 196, 98, 0.40)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+    }
+  }
+  .env-mini-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
+    text-transform: lowercase;
+    color: rgba(252, 236, 206, 0.78);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+    transition: color 0.25s ease;
+  }
+  #envTrigger:hover .env-mini-label {
+    color: rgba(255, 246, 226, 0.98);
+  }
+
+  /* --- Animated Wax-Sealed Envelope Opening & Cream Editorial Stationery Modal --- */
+  #letterModal {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 11, 9, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+    touch-action: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #letterModal.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-stage {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1100px;
+  }
+
+  /* Stage 1: Large Animated Wax-Sealed Envelope */
+  .env-hero {
+    position: absolute;
+    width: min(320px, 84vw);
+    height: 204px;
+    transform-style: preserve-3d;
+    transform: translateY(18px) scale(0.88);
+    opacity: 0;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    pointer-events: none;
+  }
+  #letterModal.open .env-hero {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  #letterModal.revealed .env-hero {
+    transform: translateY(110px) scale(0.92);
+    opacity: 0;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease 0.12s;
+  }
+  .env-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 7px;
+    background: linear-gradient(160deg, #EDE3D0 0%, #DFD2BA 100%);
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.62), 0 0 40px rgba(255, 188, 92, 0.16);
+  }
+  .env-peek-paper {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 16px;
+    bottom: 12px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #FCF8EF 0%, #F4EBDA 100%);
+    border: 1px solid rgba(188, 152, 92, 0.28);
+    transform: translateY(0);
+    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+  }
+  #letterModal.unseal .env-peek-paper {
+    transform: translateY(-68px);
+  }
+  .env-pocket {
+    position: absolute;
+    inset: 0;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .env-pocket::before,
+  .env-pocket::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .env-pocket::before {
+    background: linear-gradient(180deg, #F6EFE2 0%, #E7DBC5 100%);
+    clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  }
+  .env-pocket::after {
+    background: linear-gradient(0deg, #EFE5D3 0%, #E3D6BE 100%);
+    clip-path: polygon(0 100%, 50% 46%, 100% 100%);
+    border-top: 1px solid rgba(164, 140, 108, 0.25);
+  }
+  .env-flap-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 118px;
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    transform: rotateX(0deg);
+    transition: transform 0.66s cubic-bezier(0.32, 0.72, 0.22, 1);
+    z-index: 4;
+  }
+  #letterModal.unseal .env-flap-wrap {
+    transform: rotateX(-176deg);
+  }
+  .env-flap {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #FAF4E8 0%, #ECE1CE 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 96%);
+    filter: drop-shadow(0 3px 6px rgba(70, 50, 32, 0.18));
+    backface-visibility: hidden;
+  }
+  .env-flap-inner {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #DFD2BA 0%, #EDE3D0 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 96%);
+    transform: rotateX(180deg);
+    backface-visibility: hidden;
+  }
+  .env-wax-seal {
+    position: absolute;
+    left: 50%;
+    top: 98px;
+    width: 48px;
+    height: 48px;
+    transform: translate(-50%, -50%) scale(1);
+    z-index: 6;
+    transition: transform 0.36s ease, opacity 0.34s ease;
+    filter: drop-shadow(0 4px 8px rgba(52, 8, 18, 0.42));
+  }
+  #letterModal.unseal .env-wax-seal {
+    transform: translate(-50%, -68%) scale(1.16);
+    opacity: 0;
+  }
+
+  /* Stage 2: Handmade Cream Cotton Editorial Stationery Card */
+  .letter-card {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    max-height: 78vh;
+    overflow-y: auto;
+    border-radius: 6px;
+    padding: 36px 34px 28px;
+    box-sizing: border-box;
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 252, 245, 0.92), transparent 72%),
+      linear-gradient(170deg, #FBF6EC 0%, #F4EBDA 58%, #EDE1CB 100%);
+    color: #2A211E;
+    box-shadow:
+      0 28px 70px rgba(0, 0, 0, 0.65),
+      0 0 46px rgba(255, 190, 96, 0.14),
+      inset 0 0 0 1px rgba(188, 152, 92, 0.36);
+    transform: translateY(46px) scale(0.92);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease;
+  }
+  .letter-card::before {
+    content: '';
+    position: absolute;
+    inset: 10px;
+    border: 1px solid rgba(188, 152, 92, 0.24);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  #letterModal.revealed .letter-card {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .letter-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(140, 114, 84, 0.24);
+    background: rgba(250, 244, 232, 0.65);
+    color: #6B564A;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .letter-close:hover {
+    background: rgba(158, 38, 59, 0.10);
+    border-color: rgba(158, 38, 59, 0.38);
+    color: #8E1E34;
+  }
+  .letter-crest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .letter-crest svg {
+    width: 34px;
+    height: 34px;
+    filter: drop-shadow(0 2px 5px rgba(96, 18, 34, 0.28));
+  }
+  .letter-date {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #8F7661;
+  }
+  .letter-greeting {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: 24px;
+    font-weight: 400;
+    color: #7D1D32;
+    margin: 0 0 16px;
+    letter-spacing: 0.01em;
+  }
+  .letter-body p {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    font-size: 15.5px;
+    line-height: 1.78;
+    color: #312723;
+    margin: 0 0 14px;
+  }
+  .letter-signoff {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(180, 148, 98, 0.26);
+    text-align: right;
+  }
+  .letter-closing {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: 15px;
+    color: #6B564A;
+    margin: 0 0 4px;
+  }
+  .letter-signature {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    font-style: italic;
+    font-size: 19px;
+    color: #7D1D32;
+    margin: 0;
+  }
+  .letter-actions {
+    margin-top: 22px;
+    display: flex;
+    justify-content: center;
+  }
+  .letter-return {
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(158, 38, 59, 0.28);
+    background: rgba(158, 38, 59, 0.06);
+    color: #7D1D32;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease;
+  }
+  .letter-return:hover {
+    background: rgba(158, 38, 59, 0.13);
+    border-color: rgba(158, 38, 59, 0.48);
+  }
+  @media (max-width: 480px) {
+    #envTrigger { bottom: 38px; }
+    .letter-card { padding: 28px 24px 22px; }
+    .letter-greeting { font-size: 21px; }
+    .letter-body p { font-size: 14.5px; }
+  }
 </style>
 </head>
 <body>
 <canvas id="gl" class="qr-ready"></canvas>
 <div id="qrPrompt">from me to you</div>
 <div id="hint" class="fade">drag to orbit · scroll to zoom · space to pause</div>
+
+<!-- Centered Miniature Cream Envelope with Embossed Heart Wax Seal -->
+<button id="envTrigger" type="button" aria-label="Open personal note">
+  <svg class="env-mini-svg" viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="miniPaper" x1="0" y1="0" x2="64" y2="44" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FAF4E8"/>
+        <stop offset="100%" stop-color="#E7DBC4"/>
+      </linearGradient>
+      <linearGradient id="miniFlap" x1="32" y1="0" x2="32" y2="25" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFFBF2"/>
+        <stop offset="100%" stop-color="#EDE1CC"/>
+      </linearGradient>
+      <radialGradient id="miniWax" cx="38%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#C83D58"/>
+        <stop offset="55%" stop-color="#981E35"/>
+        <stop offset="100%" stop-color="#610E1E"/>
+      </radialGradient>
+    </defs>
+    <rect x="1" y="1" width="62" height="42" rx="4" fill="url(#miniPaper)" stroke="#C6AE8A" stroke-opacity="0.55" stroke-width="1"/>
+    <path d="M2 41 L24 21 M62 41 L40 21" stroke="#B69C77" stroke-opacity="0.34" stroke-width="1"/>
+    <path d="M2 3 L32 25 L62 3" fill="url(#miniFlap)" stroke="#BDA37E" stroke-opacity="0.48" stroke-width="1" stroke-linejoin="round"/>
+    <!-- Embossed Deep Rose-Crimson Heart Wax Seal -->
+    <circle cx="32" cy="24" r="8.6" fill="url(#miniWax)"/>
+    <circle cx="32" cy="24" r="7.0" stroke="#E88B9D" stroke-opacity="0.34" stroke-width="0.7" fill="none"/>
+    <path d="M32 27.6 C32 27.6 27.9 25.1 27.9 22.7 C27.9 21.4 28.9 20.5 30.0 20.5 C30.8 20.5 31.6 21.0 32.0 21.7 C32.4 21.0 33.2 20.5 34.0 20.5 C35.1 20.5 36.1 21.4 36.1 22.7 C36.1 25.1 32 27.6 32 27.6 Z" fill="#F6D6DC" fill-opacity="0.90"/>
+  </svg>
+  <span class="env-mini-label">open note</span>
+</button>
+
+<!-- Animated Wax-Sealed Envelope & Cream Stationery Letter Modal -->
+<div id="letterModal" role="dialog" aria-modal="true" aria-labelledby="letterGreeting">
+  <div class="modal-stage">
+    <div class="env-hero" aria-hidden="true">
+      <div class="env-back"></div>
+      <div class="env-peek-paper"></div>
+      <div class="env-pocket"></div>
+      <div class="env-flap-wrap">
+        <div class="env-flap"></div>
+        <div class="env-flap-inner"></div>
+      </div>
+      <svg class="env-wax-seal" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="heroWax" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#CE425D"/>
+            <stop offset="56%" stop-color="#9A1F37"/>
+            <stop offset="100%" stop-color="#5D0D1D"/>
+          </radialGradient>
+        </defs>
+        <path d="M28 3 C34 2.5 39 5.5 43.5 9.5 C48.5 14 52.5 19.5 52 26.5 C51.5 33 50 40 44.5 45 C39.5 49.5 34 52.8 27.5 52.5 C21 52.2 14.5 49.8 10 44.5 C5.2 39 3.5 32.5 4.2 25.5 C4.8 18.8 7.8 12.2 13 8.2 C17.8 4.5 22.5 3.4 28 3 Z" fill="url(#heroWax)"/>
+        <circle cx="28" cy="28" r="19" stroke="#F09BAA" stroke-opacity="0.34" stroke-width="1.2"/>
+        <path d="M28 37.5 C28 37.5 17.5 31.2 17.5 24.8 C17.5 21.4 20.1 19 23.1 19 C25.2 19 27.1 20.2 28 22 C28.9 20.2 30.8 19 32.9 19 C35.9 19 38.5 21.4 38.5 24.8 C38.5 31.2 28 37.5 28 37.5 Z" fill="#F8DDE2" fill-opacity="0.92"/>
+      </svg>
+    </div>
+
+    <article class="letter-card">
+      <button class="letter-close" id="letterClose" type="button" aria-label="Close note">&times;</button>
+      <div class="letter-crest">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="crestWax" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#C83D58"/>
+              <stop offset="60%" stop-color="#961D35"/>
+              <stop offset="100%" stop-color="#600D1D"/>
+            </radialGradient>
+          </defs>
+          <circle cx="20" cy="20" r="17" fill="url(#crestWax)"/>
+          <circle cx="20" cy="20" r="13.5" stroke="#F0A2B1" stroke-opacity="0.34" stroke-width="0.9"/>
+          <path d="M20 26.8 C20 26.8 12.6 22.3 12.6 17.8 C12.6 15.4 14.4 13.7 16.5 13.7 C18.0 13.7 19.3 14.6 20 15.8 C20.7 14.6 22.0 13.7 23.5 13.7 C25.6 13.7 27.4 15.4 27.4 17.8 C27.4 22.3 20 26.8 20 26.8 Z" fill="#F8DDE2" fill-opacity="0.94"/>
+        </svg>
+        <div class="letter-date" id="letterDate"></div>
+      </div>
+      <h1 class="letter-greeting" id="letterGreeting"></h1>
+      <div class="letter-body" id="letterBody"></div>
+      <div class="letter-signoff">
+        <p class="letter-closing" id="letterClosing"></p>
+        <p class="letter-signature" id="letterSignature"></p>
+      </div>
+      <div class="letter-actions">
+        <button class="letter-return" id="letterReturn" type="button">return to bouquet</button>
+      </div>
+    </article>
+  </div>
+</div>
+
 <button id="foldBtn" type="button" aria-label="Fold bouquet back into QR code">fold to QR</button>
 
 <script>
@@ -120,6 +547,20 @@ const DEFAULT_SITE_URL = "https://harrycryptal.github.io/for-claire/";
 const QR_TEXT = new URLSearchParams(location.search).get('qr')
   || (location.protocol.startsWith('http') ? (location.origin + location.pathname) : DEFAULT_SITE_URL);
 const AUTO_BLOOM_DELAY_MS = 1450; // Hold the scanned QR crisp on screen for 1.45s, then bloom automatically!
+
+// ============================================================================
+// PERSONAL NOTE FOR CLAIRE — Edit your holiday message & sign-off anytime here!
+// ============================================================================
+const LETTER = {
+  date: "December 25",
+  greeting: "Dearest Claire,",
+  paragraphs: [
+    "Every little petal here was gathered just for you — pink roses, forget-me-nots, and a quiet golden Christmas Eve snowfall to keep them warm.",
+    "Write your personal note for Claire right here in the LETTER block at the top of index.html — add or edit as many paragraphs as you like."
+  ],
+  closing: "From me to you,",
+  signature: "Always yours"
+};
 
 const TAU = Math.PI * 2;
 const GOLDEN_ANGLE = 2.399963229728653;
@@ -2561,17 +3002,17 @@ void main(){
   float d = length(p - vec2(0.0, 0.04));
   float bloom = smoothstep(0.08, 0.95, vMorph);
 
-  // Near-black outer velvet -> whisper of deep midnight pine -> subtle warm evergreen glow behind bouquet
-  vec3 edgeCol = vec3(0.004, 0.009, 0.014);
-  vec3 midCol  = vec3(0.012, 0.040, 0.046);
-  vec3 pineCol = vec3(0.028, 0.098, 0.080);
-  vec3 warmHearth = vec3(0.052, 0.036, 0.016);
+  // Near-black outer velvet -> whisper of deep midnight pine -> warm golden-amber candlelight behind bouquet
+  vec3 edgeCol = vec3(0.004, 0.008, 0.011);
+  vec3 midCol  = vec3(0.014, 0.036, 0.038);
+  vec3 pineCol = vec3(0.026, 0.082, 0.064);
+  vec3 warmHearth = vec3(0.095, 0.054, 0.015);
 
   float gMid  = exp(-d * d * 1.45);
   float gCore = exp(-d * d * 3.40);
   vec3 col = mix(edgeCol, midCol, gMid * (0.55 + 0.45 * bloom));
-  col += pineCol * gCore * (0.28 + 0.72 * bloom);
-  col += warmHearth * exp(-d * d * 4.8) * bloom * 0.65;
+  col += pineCol * gCore * (0.26 + 0.68 * bloom);
+  col += warmHearth * exp(-d * d * 4.1) * bloom * 0.82;
 
   // Ultra-subtle film dither prevents 8-bit radial banding
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -2613,7 +3054,7 @@ void main(){
   float ps = aMeta.x * uScale * (uCamZ / max(2.2, w)) * (0.94 + 0.10 * twinkle);
   gl_PointSize = clamp(ps, 10.0, uMaxPs);
   vCol = aCol;
-  vAlpha = 0.35 * twinkle * swell * qrQuiet;
+  vAlpha = 0.40 * twinkle * swell * qrQuiet;
 }`;
 
 const BOKEH_FS = `
@@ -2646,14 +3087,14 @@ for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uCamZ', 'uScale', 'uMorph', 'uMaxPs'
 function buildBokehBuffer() {
   const N = 68;
   const arr = new Float32Array(N * 9);
-  const goldPal = [
-    [1.00, 0.85, 0.52], // Warm champagne gold
-    [1.00, 0.76, 0.40], // Candlelight amber
-    [1.00, 0.92, 0.72], // Soft ivory fairy light
-    [0.82, 0.90, 0.99], // Frosty silver-blue
-    [0.94, 0.96, 1.00], // Winter silver pearl
-    [0.52, 0.84, 0.66], // Whisper pine-emerald sparkle
-    [0.98, 0.76, 0.78]  // Delicate rose-gold warmth
+  // Pure cozy warm Christmas Eve palette (~70% rich gold, ~20% warm tangerine-amber orange, ~10% warm ivory)
+  const warmPal = [
+    [1.00, 0.80, 0.32], // Rich Christmas gold
+    [1.00, 0.74, 0.24], // Deep honey gold
+    [1.00, 0.87, 0.48], // Soft champagne gold
+    [1.00, 0.58, 0.19], // Warm tangerine-amber orange note
+    [0.98, 0.49, 0.14], // Cozy hearth ember orange note
+    [1.00, 0.94, 0.76]  // Warm candlelight ivory shimmer
   ];
   for (let i = 0; i < N; i++) {
     // Organic distant tree/garland constellation framing desktop flanks AND tall portrait phone screens
@@ -2674,13 +3115,12 @@ function buildBokehBuffer() {
 
     const roll = rand();
     let c;
-    if (roll < 0.26) c = goldPal[0];
-    else if (roll < 0.46) c = goldPal[1];
-    else if (roll < 0.62) c = goldPal[2];
-    else if (roll < 0.76) c = goldPal[3];
-    else if (roll < 0.88) c = goldPal[4];
-    else if (roll < 0.94) c = goldPal[5];
-    else c = goldPal[6];
+    if (roll < 0.28) c = warmPal[0];
+    else if (roll < 0.50) c = warmPal[1];
+    else if (roll < 0.70) c = warmPal[2];
+    else if (roll < 0.83) c = warmPal[3];
+    else if (roll < 0.90) c = warmPal[4];
+    else c = warmPal[5];
 
     const size = rnd(34.0, 92.0) * (z < -2.4 ? 1.15 : 0.88);
     const phase = rnd(0, TAU);
@@ -2727,10 +3167,10 @@ void main(){
   float ps = aMeta.x * uScale * (uCamZ / max(1.3, w));
   gl_PointSize = clamp(ps, 1.4, min(uMaxPs, 26.0));
 
-  vec3 snowWhite = vec3(0.96, 0.98, 1.00);
-  vec3 snowIce   = vec3(0.82, 0.90, 1.00);
-  vec3 snowWarm  = vec3(1.00, 0.95, 0.86);
-  vCol = aTint < 0.75 ? mix(snowWhite, snowIce, aTint / 0.75) : mix(snowWhite, snowWarm, (aTint - 0.75) / 0.25);
+  vec3 snowWhite = vec3(0.97, 0.98, 1.00);
+  vec3 snowWarm  = vec3(1.00, 0.92, 0.76);
+  vec3 snowAmber = vec3(1.00, 0.84, 0.62);
+  vCol = aTint < 0.68 ? snowWhite : (aTint < 0.90 ? mix(snowWhite, snowWarm, (aTint - 0.68) / 0.22) : snowAmber);
 
   float baseA = uIsFg > 0.5 ? 0.46 : 0.64;
   vAlpha = baseA * edgeY * twinkle * qrMask;
@@ -2798,6 +3238,51 @@ resize();
 const hintEl = document.getElementById('hint');
 const qrPromptEl = document.getElementById('qrPrompt');
 const foldBtnEl = document.getElementById('foldBtn');
+const envTriggerEl = document.getElementById('envTrigger');
+const letterModalEl = document.getElementById('letterModal');
+const letterCloseEl = document.getElementById('letterClose');
+const letterReturnEl = document.getElementById('letterReturn');
+
+// Populate editable LETTER stationery from top-of-file config
+document.getElementById('letterDate').textContent = LETTER.date || '';
+document.getElementById('letterGreeting').textContent = LETTER.greeting || '';
+const letterBodyEl = document.getElementById('letterBody');
+for (const para of (LETTER.paragraphs || [])) {
+  const p = document.createElement('p');
+  p.textContent = para;
+  letterBodyEl.appendChild(p);
+}
+document.getElementById('letterClosing').textContent = LETTER.closing || '';
+document.getElementById('letterSignature').textContent = LETTER.signature || '';
+
+let letterOpen = false;
+let letterTimers = [];
+function clearLetterTimers() {
+  while (letterTimers.length) clearTimeout(letterTimers.pop());
+}
+function openLetter() {
+  if (letterOpen) return;
+  letterOpen = true;
+  clearLetterTimers();
+  hideHint();
+  letterModalEl.classList.remove('unseal', 'revealed');
+  letterModalEl.classList.add('open');
+  letterTimers.push(setTimeout(() => letterModalEl.classList.add('unseal'), 160));
+  letterTimers.push(setTimeout(() => letterModalEl.classList.add('revealed'), 520));
+}
+function closeLetter() {
+  if (!letterOpen) return;
+  letterOpen = false;
+  clearLetterTimers();
+  letterModalEl.classList.remove('revealed', 'unseal', 'open');
+}
+
+envTriggerEl.addEventListener('click', e => { e.stopPropagation(); openLetter(); });
+letterCloseEl.addEventListener('click', e => { e.stopPropagation(); closeLetter(); });
+letterReturnEl.addEventListener('click', e => { e.stopPropagation(); closeLetter(); });
+letterModalEl.addEventListener('click', e => {
+  if (e.target === letterModalEl) closeLetter();
+});
 let hintShowTimer = null;
 let hintHideTimer = null;
 let autoBloomTimer = null;
@@ -2833,6 +3318,8 @@ function setMorphTarget(next) {
     foldBtnEl.classList.add('show');
     showBouquetHint();
   } else {
+    closeLetter();
+    envTriggerEl.classList.remove('show');
     cv.classList.add('qr-ready');
     qrPromptEl.textContent = 'from me to you · tap to bloom';
     qrPromptEl.classList.remove('hide');
@@ -2947,6 +3434,12 @@ cv.addEventListener('dblclick', () => {
 
 let paused = false;
 window.addEventListener('keydown', e => {
+  if (e.code === 'Escape' && letterOpen) {
+    e.preventDefault();
+    closeLetter();
+    return;
+  }
+  if (letterOpen) return;
   if (e.code === 'Space') {
     e.preventDefault();
     if (targetMorph < 0.5) {
@@ -2991,6 +3484,11 @@ function render(now) {
     } else if (morph > targetMorph) {
       morph = Math.max(targetMorph, morph - dt / FOLD_DURATION);
     }
+  }
+  // Reveal the heart-sealed cream envelope softly once the bouquet finishes blooming!
+  const showEnv = targetMorph > 0.5 && morph > 0.90;
+  if (showEnv !== envTriggerEl.classList.contains('show')) {
+    envTriggerEl.classList.toggle('show', showEnv);
   }
 
   cam.yaw += (cam.tYaw - cam.yaw) * 0.10;
