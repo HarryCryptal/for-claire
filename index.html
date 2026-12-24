@@ -187,15 +187,14 @@
     perspective: 1100px;
   }
 
-  /* Stage 1: Large Animated Wax-Sealed Envelope */
+  /* Stage 1: Large Animated Wax-Sealed Envelope (Zero Upside-Down Flap Glitch!) */
   .env-hero {
     position: absolute;
-    width: min(320px, 84vw);
-    height: 204px;
-    transform-style: preserve-3d;
-    transform: translateY(18px) scale(0.88);
+    width: min(326px, 84vw);
+    height: 208px;
+    transform: translateY(22px) scale(0.90);
     opacity: 0;
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
     pointer-events: none;
   }
   #letterModal.open .env-hero {
@@ -203,37 +202,48 @@
     opacity: 1;
   }
   #letterModal.revealed .env-hero {
-    transform: translateY(110px) scale(0.92);
+    transform: translateY(84px) scale(0.94);
     opacity: 0;
-    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease 0.12s;
+    transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease 0.08s;
   }
   .env-back {
     position: absolute;
     inset: 0;
     border-radius: 7px;
-    background: linear-gradient(160deg, #EDE3D0 0%, #DFD2BA 100%);
-    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.62), 0 0 40px rgba(255, 188, 92, 0.16);
+    background: linear-gradient(180deg, #D5C6AE 0%, #E7DBC5 42%, #DFD2BA 100%);
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.62), 0 0 42px rgba(255, 186, 86, 0.18);
+    z-index: 1;
   }
   .env-peek-paper {
     position: absolute;
-    left: 14px;
-    right: 14px;
-    top: 16px;
-    bottom: 12px;
-    border-radius: 4px;
+    left: 16px;
+    right: 16px;
+    top: 18px;
+    bottom: 14px;
+    border-radius: 5px;
     background: linear-gradient(180deg, #FCF8EF 0%, #F4EBDA 100%);
-    border: 1px solid rgba(188, 152, 92, 0.28);
-    transform: translateY(0);
-    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+    box-shadow: 0 -4px 16px rgba(60, 42, 24, 0.14), inset 0 0 0 1px rgba(188, 152, 92, 0.32);
+    transform: translateY(6px);
+    opacity: 0.96;
+    z-index: 2;
+    transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+  }
+  .env-peek-paper::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(188, 152, 92, 0.22);
+    border-radius: 3px;
   }
   #letterModal.unseal .env-peek-paper {
-    transform: translateY(-68px);
+    transform: translateY(-76px);
   }
   .env-pocket {
     position: absolute;
     inset: 0;
     border-radius: 7px;
     overflow: hidden;
+    z-index: 3;
   }
   .env-pocket::before,
   .env-pocket::after {
@@ -248,22 +258,23 @@
   .env-pocket::after {
     background: linear-gradient(0deg, #EFE5D3 0%, #E3D6BE 100%);
     clip-path: polygon(0 100%, 50% 46%, 100% 100%);
-    border-top: 1px solid rgba(164, 140, 108, 0.25);
+    box-shadow: inset 0 1px 0 rgba(164, 140, 108, 0.28);
   }
   .env-flap-wrap {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
-    height: 118px;
+    height: 116px;
     transform-origin: top center;
-    transform-style: preserve-3d;
-    transform: rotateX(0deg);
-    transition: transform 0.66s cubic-bezier(0.32, 0.72, 0.22, 1);
+    transform: perspective(900px) rotateX(0deg);
+    opacity: 1;
+    transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease 0.26s;
     z-index: 4;
   }
   #letterModal.unseal .env-flap-wrap {
-    transform: rotateX(-176deg);
+    transform: perspective(900px) rotateX(-88deg);
+    opacity: 0;
   }
   .env-flap {
     position: absolute;
@@ -274,12 +285,7 @@
     backface-visibility: hidden;
   }
   .env-flap-inner {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, #DFD2BA 0%, #EDE3D0 100%);
-    clip-path: polygon(0 0, 100% 0, 50% 96%);
-    transform: rotateX(180deg);
-    backface-visibility: hidden;
+    display: none;
   }
   .env-wax-seal {
     position: absolute;
@@ -289,17 +295,18 @@
     height: 48px;
     transform: translate(-50%, -50%) scale(1);
     z-index: 6;
-    transition: transform 0.36s ease, opacity 0.34s ease;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
     filter: drop-shadow(0 4px 8px rgba(52, 8, 18, 0.42));
   }
   #letterModal.unseal .env-wax-seal {
-    transform: translate(-50%, -68%) scale(1.16);
+    transform: translate(-50%, -74%) scale(1.14);
     opacity: 0;
   }
 
   /* Stage 2: Handmade Cream Cotton Editorial Stationery Card */
   .letter-card {
     position: relative;
+    z-index: 8;
     width: 100%;
     max-width: 430px;
     max-height: 78vh;
@@ -315,10 +322,10 @@
       0 28px 70px rgba(0, 0, 0, 0.65),
       0 0 46px rgba(255, 190, 96, 0.14),
       inset 0 0 0 1px rgba(188, 152, 92, 0.36);
-    transform: translateY(46px) scale(0.92);
+    transform: translateY(32px) scale(0.94);
     opacity: 0;
     pointer-events: none;
-    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease;
+    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.46s ease;
   }
   .letter-card::before {
     content: '';
@@ -3267,8 +3274,8 @@ function openLetter() {
   hideHint();
   letterModalEl.classList.remove('unseal', 'revealed');
   letterModalEl.classList.add('open');
-  letterTimers.push(setTimeout(() => letterModalEl.classList.add('unseal'), 160));
-  letterTimers.push(setTimeout(() => letterModalEl.classList.add('revealed'), 520));
+  letterTimers.push(setTimeout(() => letterModalEl.classList.add('unseal'), 320));
+  letterTimers.push(setTimeout(() => letterModalEl.classList.add('revealed'), 820));
 }
 function closeLetter() {
   if (!letterOpen) return;
@@ -3345,6 +3352,9 @@ foldBtnEl.addEventListener('click', e => {
   setMorphTarget(0);
 });
 
+const MAX_YAW   = Math.PI / 3;          // ±60° (120° total left-to-right orbit)
+const MAX_PITCH = (48 * Math.PI) / 180; // ±48° (96° total top-to-bottom orbit)
+
 const cam = {
   yaw: 0, pitch: 0,
   tYaw: 0, tPitch: 0,
@@ -3390,8 +3400,8 @@ cv.addEventListener('pointermove', e => {
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    cam.tYaw += dx * 0.0065;
-    cam.tPitch = clamp(cam.tPitch + dy * 0.0065, -1.15, 1.15);
+    cam.tYaw = clamp(cam.tYaw + dx * 0.0065, -MAX_YAW, MAX_YAW);
+    cam.tPitch = clamp(cam.tPitch + dy * 0.0065, -MAX_PITCH, MAX_PITCH);
   } else if (e.pointerType === 'mouse') {
     cam.tHoverX = (e.clientX / W - 0.5) * 0.14;
     cam.tHoverY = (e.clientY / H - 0.5) * 0.10;
@@ -3502,8 +3512,8 @@ function render(now) {
   const swayMask = smooth(0.45, 1.0, morph);
   const autoYaw = Math.sin(simTime * 0.24) * 0.10 * swayMask;
   const autoPitch = Math.sin(simTime * 0.18 + 0.7) * 0.04 * swayMask;
-  const fullYaw = cam.yaw + cam.hoverX * swayMask + autoYaw;
-  const fullPitch = cam.pitch + cam.hoverY * swayMask + autoPitch;
+  const fullYaw = clamp(cam.yaw + cam.hoverX * swayMask + autoYaw, -MAX_YAW, MAX_YAW);
+  const fullPitch = clamp(cam.pitch + cam.hoverY * swayMask + autoPitch, -MAX_PITCH, MAX_PITCH);
   const R = rotMat(fullYaw, fullPitch);
   const Rbg = rotMat(fullYaw * 0.38, fullPitch * 0.35);
 
